@@ -1,0 +1,170 @@
+{
+  "catalog": {
+    "draft": "reroute-register",
+    "expected_generation": 0,
+    "changes": [
+      {
+        "operation": "upsert",
+        "sequence": 1,
+        "identifier": "gate-shared",
+        "title": "步道入场共用岔口西口",
+        "detail": "两条步道在此岔口分向，改线期间仍按原走法开放。",
+        "source": "登记点1",
+        "district": "南区",
+        "category": "入口分区甲",
+        "partner": "compatible-primer",
+        "tags": [
+          "步道入场",
+          "海岸游径"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1000,
+        "closes": 9000,
+        "capacity": 6,
+        "wind_grade": 4.0,
+        "fallback": 40,
+        "quality": 0.9,
+        "flags": []
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "trail-east",
+        "title": "步道入场东线改线段",
+        "detail": "改线后经维修栈道绕行，需验沿途路标与共用岔口走向。",
+        "source": "登记点2",
+        "district": "南区",
+        "category": "入口分区甲",
+        "partner": "compatible-primer",
+        "tags": [
+          "步道入场",
+          "海岸游径"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1000,
+        "closes": 9000,
+        "capacity": 4,
+        "wind_grade": 4.0,
+        "fallback": 40,
+        "quality": 0.8,
+        "flags": [],
+        "route": {
+          "previous": "gate-shared",
+          "markers": [
+            "栈道二号标",
+            "护栏补钉"
+          ],
+          "junction": "共用西岔口",
+          "heading": "东侧"
+        }
+      },
+      {
+        "operation": "upsert",
+        "sequence": 2,
+        "identifier": "trail-north",
+        "title": "步道入场北线改线段",
+        "detail": "与东线共用岔口，但自身入口尚未验收。",
+        "source": "登记点3",
+        "district": "南区",
+        "category": "入口分区甲",
+        "partner": "compatible-primer",
+        "tags": [
+          "步道入场",
+          "海岸游径"
+        ],
+        "audience": [
+          "public"
+        ],
+        "opens": 1000,
+        "closes": 9000,
+        "capacity": 4,
+        "wind_grade": 4.0,
+        "fallback": 40,
+        "quality": 0.8,
+        "flags": [],
+        "route": {
+          "previous": "gate-shared",
+          "markers": [],
+          "junction": "共用西岔口",
+          "heading": "东侧"
+        }
+      }
+    ]
+  },
+  "publication": {
+    "draft": "reroute-register",
+    "effective_at": 0
+  },
+  "lexicon": {
+    "expected_generation": 0,
+    "effective_at": 0,
+    "entries": [
+      {
+        "source": "栈道通行",
+        "target": "步道入场",
+        "priority": 20
+      }
+    ]
+  },
+  "policy": {
+    "expected_generation": 0,
+    "effective_at": 0,
+    "rules": []
+  },
+  "observations": {
+    "expected_generation": 0,
+    "effective_at": 0,
+    "rows": []
+  },
+  "signoffs": {
+    "expected_generation": 0,
+    "effective_at": 0,
+    "rows": [
+      {
+        "identifier": "trail-east",
+        "kind": "entrance",
+        "signed": 1000,
+        "received": 1001,
+        "origin": "patrol-east"
+      },
+      {
+        "identifier": "trail-east",
+        "kind": "marker",
+        "marker": "栈道二号标",
+        "signed": 1000,
+        "received": 1001,
+        "origin": "patrol-east"
+      },
+      {
+        "identifier": "trail-east",
+        "kind": "marker",
+        "marker": "护栏补钉",
+        "signed": 1000,
+        "received": 1001,
+        "origin": "patrol-east"
+      },
+      {
+        "identifier": "trail-east",
+        "kind": "junction",
+        "marker": "共用西岔口",
+        "heading": "东侧",
+        "signed": 1000,
+        "received": 1001,
+        "origin": "patrol-east"
+      }
+    ]
+  },
+  "query": {
+    "request_id": "reroute-look",
+    "subject": "sample-reader",
+    "text": "栈道通行",
+    "at": 1100,
+    "amount": 2,
+    "wind_grade": 4.0,
+    "limit": 4
+  }
+}

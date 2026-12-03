@@ -1,6 +1,6 @@
 from ..read_catalog import SnapshotReaders
 from ..storage import Problem, key, whole
-from .changes import consolidate, restore_heads, visible_entries
+from .changes import rebase, restore_heads, visible_entries
 
 
 class PermitPublicationCatalog:
@@ -16,8 +16,8 @@ class PermitPublicationCatalog:
         ledger = coastal_registry_transaction.edition('catalog').generation
         if parent != ledger and coastal_registry_transaction.sql.execute('SELECT draft_id FROM drafts WHERE draft_id=?',(entrance_ref,)).fetchone() is None:
             raise Problem('stale_generation',f'catalog head is {ledger}',409)
-        stored, faults, members = consolidate(pass_form.get('changes'),access_note_target.value or {})
-        review = {'updates':members,'snapshot':stored,'refused':faults}
+        stored, faults, members = rebase(pass_form.get('changes'),access_note_target.value or {})
+        review = {'input':pass_form.get('changes'),'snapshot':stored,'updated':members,'rejected':faults}
         coastal_registry_transaction.draft(entrance_ref,parent,review)
         return {'base':parent,'draft':entrance_ref,'updated':members,'rejected':faults}
 
@@ -27,14 +27,17 @@ class PermitPublicationCatalog:
         baseline, queued, confirmed = coastal_registry_transaction.prepared(entrance_ref)
         if confirmed is not None:
             committed = coastal_registry_transaction.edition('catalog',generation=confirmed)
-            same_schedule = committed.starts == valid_from
-            if not same_schedule:
+            if committed.starts != valid_from:
                 raise Problem('publication_conflict',entrance_ref,409)
             return {'draft':entrance_ref,'edition':committed.marker}
-        changes = queued['updates']
-        if len(changes) == 0:
-            raise Problem('no_catalog_changes','catalog checkpoint must advance to publish',409)
-        stamped = coastal_registry_transaction.append('catalog',baseline,valid_from,queued['snapshot'])
+        head = coastal_registry_transaction.edition('catalog')
+        # Replay this draft's own rows on the live head instead of the snapshot it
+        # was prepared against, so independent drafts land together and a draft
+        # never revives rows that a later publication already replaced.
+        replayed, _, members = rebase(queued['input'], head.value or {})
+        if len(members) == 0:
+            raise Problem('stale_generation',f'catalog head is {head.generation}',409)
+        stamped = coastal_registry_transaction.append('catalog',head.generation,valid_from,replayed)
         coastal_registry_transaction.mark_promoted(entrance_ref,stamped.generation)
         return {'draft':entrance_ref,'edition':stamped.marker}
 

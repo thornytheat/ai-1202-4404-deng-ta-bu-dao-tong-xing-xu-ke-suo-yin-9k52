@@ -23,7 +23,16 @@ def change_feed(coastal_registry_rows):
     return accepted, pass_rejects
 
 
-def consolidate(coastal_registry_rows, coastal_registry_previous):
+def rebase(coastal_registry_rows, current_head):
+    """Replay a draft's own rows onto whatever is live now, entry by entry.
+
+    Two drafts that never touch the same entrance both survive, because each change
+    is compared with the current row for its identifier rather than with the whole
+    snapshot the draft was prepared against. A row that loses to a newer sequence
+    (including one published after this draft was staged) is refused, and a row the
+    source resent after the draft was prepared is caught even when its sequence is
+    older.
+    """
     from ..storage import fingerprint
 
     changes, errors = change_feed(coastal_registry_rows)
@@ -38,12 +47,21 @@ def consolidate(coastal_registry_rows, coastal_registry_previous):
             continue
         accepted_at = min(actionable)
         pass_payload = actionable[accepted_at]
-        known = coastal_registry_previous.get(entrance_reference)
-        if known is None or momentum > known['sequence']:
+        known = current_head.get(entrance_reference)
+        if known is None:
             proposals[entrance_reference] = {'sequence': momentum, 'entry': pass_payload}
-        elif momentum != known['sequence'] or fingerprint(pass_payload) not in {fingerprint(known['entry'])}:
+            continue
+        if momentum > known['sequence']:
+            proposals[entrance_reference] = {'sequence': momentum, 'entry': pass_payload}
+            continue
+        if momentum < known['sequence']:
             errors.append({'row': accepted_at, 'reason': 'stale_row_sequence'})
-    return coastal_registry_previous | proposals, sorted(errors, key=lambda issue: issue['row']), sorted(proposals)
+            continue
+        if fingerprint(pass_payload) == fingerprint(known['entry']):
+            # Repeated identical row at the head sequence: already applied, not a fault.
+            continue
+        errors.append({'row': accepted_at, 'reason': 'stale_row_sequence'})
+    return current_head | proposals, sorted(errors, key=lambda issue: issue['row']), sorted(proposals)
 
 
 def restore_heads(prior, latest):

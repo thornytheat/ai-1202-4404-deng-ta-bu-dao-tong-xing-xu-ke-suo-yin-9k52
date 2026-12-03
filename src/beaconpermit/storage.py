@@ -84,6 +84,12 @@ CREATE TABLE IF NOT EXISTS actions (
     PRIMARY KEY(principal, action_id)
 );
 CREATE INDEX IF NOT EXISTS actions_item ON actions(item_id, kind, happened);
+CREATE TABLE IF NOT EXISTS signoffs (
+    signoff_id TEXT PRIMARY KEY, entrance_ref TEXT NOT NULL, marker_kind TEXT NOT NULL,
+    marker_ref TEXT NOT NULL, heading TEXT NOT NULL, origin TEXT NOT NULL, signed INTEGER NOT NULL,
+    body TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS signoffs_target ON signoffs(entrance_ref, marker_kind, marker_ref);
 '''
 
 

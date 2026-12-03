@@ -8,6 +8,7 @@ from .coastal_closures.contracts import CoastalClosuresDemand
 from .coastal_closures.service import CoastalClosuresRestrictions
 from .entrance_lookup.service import EntranceLookupFinder
 from .gust_observations.service import GustObservationsObservations, freshness, selection_counts
+from .inspection_signoff.service import InspectionSignoffLedger
 from .access_windows.service import AccessWindowsDeskDecision
 from .entry_notice.contracts import EntryNoticeBinding
 from .entry_notice.service import EntryNoticeReceipts
@@ -24,13 +25,14 @@ class PermitDesk:
         self.policies = CoastalClosuresRestrictions(settings)
         self.finder = EntranceLookupFinder(settings)
         self.features = GustObservationsObservations(settings)
+        self.inspection = InspectionSignoffLedger()
         self.decider = AccessWindowsDeskDecision(settings)
         self.receipts = EntryNoticeReceipts(settings)
         self.experiments = None
         self.commands = {'stage': self.catalog.stage, 'publish': self.catalog.publish, 'restore': self.catalog.restore,
                          'lexicon': self.rewrite.update, 'restrictions': self.policies.update,
-                         'observations': self.features.append}
-        self.streams = ['catalog', 'lexicon', 'restrictions', 'observations']
+                         'observations': self.features.append, 'signoffs': self.inspection.update}
+        self.streams = ['catalog', 'lexicon', 'restrictions', 'observations', 'inspection_signoff']
         if self.experiments is not None:
             self.streams.append('experiments')
             self.commands['experiment'] = self.experiments.update
@@ -103,15 +105,16 @@ class PermitDesk:
         memory = self.previous_turn(journal, ranger_principal, permit, seen, live)
         permit_terms = self.rewrite.prepare(journal,permit,instant,memory)
         clearance = self.policies.apply(journal,entrance_entries,permit_terms,actor_request,instant)
+        admission = self.inspection.apply(journal,clearance.accepted,instant)
         versions = dict(zip(('catalog','lexicon','restrictions'),(published,permit_terms.edition,clearance.edition)))
-        results = self.finder.search(permit_terms,clearance.accepted,versions)
+        results = self.finder.search(permit_terms,admission.admitted,versions)
         relevant = {card.entrance_ref for card in results.matches}
-        entrance_candidates = tuple(filter(lambda item: item.entrance_ref in relevant,clearance.accepted))
+        entrance_candidates = tuple(filter(lambda item: item.entrance_ref in relevant,admission.admitted))
         clearance_signals, feature_map = self.features.at(journal,entrance_candidates,instant)
-        versions.update(observations=clearance_signals)
+        versions.update(observations=clearance_signals, inspection_signoff=admission.edition)
         pass_selection = self.decide_live(journal, actor_request, permit, live, versions, seen, permit_terms, results, entrance_candidates, feature_map)
         binding = EntryNoticeBinding(versions,live,results.context_key)
-        return self.receipts.write(journal,ranger_principal,permit,digest,permit_terms,results,clearance,pass_selection,binding)
+        return self.receipts.write(journal,ranger_principal,permit,digest,permit_terms,results,clearance,admission,pass_selection,binding)
 
 
     def previous_turn(self, journal, reader, permit, now, versions):

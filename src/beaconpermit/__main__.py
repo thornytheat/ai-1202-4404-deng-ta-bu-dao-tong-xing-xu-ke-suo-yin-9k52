@@ -20,6 +20,7 @@ def parser():
     commands = root.add_subparsers(dest='command', required=True)
     demo = commands.add_parser('demo', help='run the local business walkthrough')
     demo.add_argument('--dirty', action='store_true', help='apply a second edition with late and invalid rows')
+    demo.add_argument('--reroute', action='store_true', help='show a shared-junction reroute awaiting inspection')
     serve = commands.add_parser('serve', help='run the HTTP JSON service')
     serve.add_argument('--host', default='127.0.0.1')
     serve.add_argument('--port', type=int, default=8000)
@@ -38,7 +39,7 @@ def parser():
     feedback.add_argument('input', type=Path)
     feedback.add_argument('--actor', default='reader')
     upload = commands.add_parser('load', help='apply a versioned operational document')
-    upload.add_argument('operation', choices=('stage', 'publish', 'restore', 'lexicon', 'restrictions', 'observations'))
+    upload.add_argument('operation', choices=('stage', 'publish', 'restore', 'lexicon', 'restrictions', 'observations', 'signoffs'))
     upload.add_argument('input', type=Path)
     return root
 
@@ -66,8 +67,12 @@ def command(args):
     config = load_settings(args.settings)
     if args.command == 'demo':
         with TemporaryDirectory(prefix='beaconpermit-') as parent:
-            seed = PermitDesk(Path(parent)/'rehearsal.sqlite3',config)
-            return walkthrough(seed,dirty=args.dirty)
+            scenario = load_scenario(dirty=args.dirty, reroute=args.reroute)
+            latest = scenario['query']['at']
+            if args.dirty:
+                latest = max(latest, load_scenario(True)['query']['at'])
+            seed = PermitDesk(Path(parent)/'rehearsal.sqlite3',config,lambda: latest)
+            return walkthrough(seed,dirty=args.dirty,reroute=args.reroute)
     engine = PermitDesk(args.db,config)
     operations = {
         'seed':lambda: {'seeded':stage_initial(engine,load_scenario()),'editions':engine.editions()},

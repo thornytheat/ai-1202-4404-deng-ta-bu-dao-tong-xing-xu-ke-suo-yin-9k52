@@ -28,8 +28,8 @@ class EntryNoticeReceipts:
             raise Problem('receipt_missing', 'no receipt for the current reader', 404)
         return verified(stored[1], editions)
 
-    def write(self, coastal_registry_transaction, ranger, permit, digest, permit_terms, entrance_hits, footway_review, pass_record, binding):
-        itinerary_result = assemble(permit, permit_terms, entrance_hits, footway_review, pass_record, binding, outcome_view)
+    def write(self, coastal_registry_transaction, ranger, permit, digest, permit_terms, entrance_hits, footway_review, admission, pass_record, binding):
+        itinerary_result = assemble(permit, permit_terms, entrance_hits, footway_review, admission, pass_record, binding, outcome_view)
         coastal_registry_transaction.save_receipt(ranger, permit['request_id'], digest, itinerary_result)
         return json.loads(encoded(itinerary_result))
 

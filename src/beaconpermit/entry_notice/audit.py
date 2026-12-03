@@ -9,15 +9,16 @@ from .contracts import EntryNoticeBinding
 OUTPUT = 'trail_entrances'
 
 
-def assemble(permit, permit_terms, entrance_hits, footway_review, pass_record, binding, lookup):
+def assemble(permit, permit_terms, entrance_hits, footway_review, admission, pass_record, binding, lookup):
     itinerary_result = pass_record.describe()
     receipts = dict(as_of=permit['at'],request_id=permit['request_id'],subject=permit['subject'],
-                    outcome=itinerary_result.pop('status'),details=itinerary_result,eligible_count=len(footway_review.accepted))
+                    outcome=itinerary_result.pop('status'),details=itinerary_result,eligible_count=len(admission.admitted))
     views = itinerary_result.pop('items')
     receipts['trail_entrances'] = views
     receipts['selection'] = lookup(views,permit,itinerary_result)
     receipts['binding'] = binding.describe()
     receipts['rejected'] = footway_review.reasons
+    receipts['reroutes'] = admission.reroutes()
     receipts['retrieval'] = dict(fallback=entrance_hits.reason,channels=entrance_hits.channels,diagnostics=entrance_hits.diagnostics)
     receipts['query'] = {key:clearance_value for key,clearance_value in zip(('normalized','replacements','anchors'),(permit_terms.text,permit_terms.replacements,permit_terms.anchors))}
     receipts['context_terms'] = list(dict.fromkeys(permit_terms.terms+permit_terms.context_terms))

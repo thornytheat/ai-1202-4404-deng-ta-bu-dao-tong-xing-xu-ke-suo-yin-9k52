@@ -11,8 +11,9 @@ def load_settings(directory=None):
         return json.load(handle)
 
 
-def load_scenario(dirty=False):
-    path = ROOT/'sample_data'/('operational_changes.json' if dirty else 'working_register.json')
+def load_scenario(dirty=False, reroute=False):
+    name = 'reroute_register.json' if reroute else ('operational_changes.json' if dirty else 'working_register.json')
+    path = ROOT/'sample_data'/name
     with path.open(encoding='utf-8') as handle:
         return json.load(handle)
 
@@ -28,6 +29,8 @@ def stage_initial(desk, coastal_registry_data):
         desk.rewrite.update(coastal_registry_transaction, coastal_registry_data['lexicon'])
         desk.policies.update(coastal_registry_transaction, coastal_registry_data['policy'])
         desk.features.append(coastal_registry_transaction, coastal_registry_data['observations'])
+        if 'signoffs' in coastal_registry_data:
+            desk.inspection.update(coastal_registry_transaction, coastal_registry_data['signoffs'])
         if desk.experiments is not None:
             desk.experiments.update(coastal_registry_transaction, coastal_registry_data['experiment'])
     return True
@@ -36,15 +39,16 @@ def stage_initial(desk, coastal_registry_data):
 def follow_changes(desk, updates):
     staged = desk.manage('stage', updates['catalog'])
     checked = {'feed': staged, 'publication': desk.manage('publish', updates['publication'])}
-    for operation, field in [('lexicon','lexicon'), ('restrictions','policy'), ('observations','observations')]:
-        checked[field] = desk.manage(operation, updates[field])
+    for operation, field in [('lexicon','lexicon'), ('restrictions','policy'), ('observations','observations'), ('signoffs','signoffs')]:
+        if field in updates:
+            checked[field] = desk.manage(operation, updates[field])
     if desk.experiments is not None and 'experiment' in updates:
         checked['experiment'] = desk.manage('experiment', updates['experiment'])
     return checked
 
 
-def walkthrough(desk, dirty=False):
-    normal = load_scenario()
+def walkthrough(desk, dirty=False, reroute=False):
+    normal = load_scenario(reroute=reroute)
     if not stage_initial(desk, normal):
         raise ValueError('the walkthrough starts with an empty data file')
     permit = normal['query']

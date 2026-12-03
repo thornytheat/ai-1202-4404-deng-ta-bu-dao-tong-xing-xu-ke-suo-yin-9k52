@@ -80,6 +80,18 @@ class TestBusinessEntry(unittest.TestCase):
         self.assertEqual(data['initial']['outcome'],'entrances_open')
         self.assertEqual(data['current']['binding']['query_editions']['observations']['generation'], 2)
 
+    def test_cli_reroute_walkthrough_publishes_only_the_verified_trail(self):
+        command = [sys.executable,'-m','beaconpermit','demo','--reroute']
+        env = os.environ | {'PYTHONPATH': str(Path(__file__).resolve().parents[1]/'src')}
+        proc = subprocess.run(command, capture_output=True, text=True, env=env, timeout=10)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        report = json.loads(proc.stdout)['initial']
+        shown = {line['identifier'] for line in report['trail_entrances']}
+        self.assertIn('trail-east', shown)
+        self.assertIn('gate-shared', shown)
+        self.assertEqual(report['reroutes']['published'], ['trail-east'])
+        self.assertEqual(report['reroutes']['fallback'], ['trail-north'])
+
     def test_simultaneous_retries_return_a_single_receipt(self):
         with running(self.desk) as site, ThreadPoolExecutor(max_workers=3) as pool:
             replies = list(pool.map(lambda work: ask(site, ROOT_ROUTE,self.sample['query']), range(3)))
